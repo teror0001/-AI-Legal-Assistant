@@ -2,65 +2,68 @@
 
 ## Требования
 
-- Python 3.12
-- (опционально) Docker + Docker Compose для PostgreSQL/Qdrant
+- Node.js >= 22.5 и npm
+- (опционально) Docker + Docker Compose
 
 ## Локальный запуск
 
 ```bash
 cd backend
-python -m venv .venv
-. .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env            # при необходимости поправьте значения
+npm install
+cp ../.env.example .env      # при необходимости поправьте значения
 ```
 
 ### Переменные окружения (`.env`)
 
+Полный список переменных читает `backend/src/config.ts` (через dotenv).
+Ключи чувствительны к регистру — используйте верхний регистр (`BACKEND_HOST`).
+
 | Переменная | По умолчанию | Назначение |
 |------------|--------------|------------|
-| `DATABASE_URL_OVERRIDE` | — | Полный URL БД. Удобно для SQLite: `sqlite+aiosqlite:///./dev.db` |
-| `POSTGRES_*` | см. `config.py` | Части URL PostgreSQL (если нет override) |
+| `BACKEND_HOST` / `BACKEND_PORT` | `127.0.0.1` / `8000` | Адрес и порт сервера |
+| `DATABASE_PATH` | `./data/app.db` | Путь к файлу SQLite-БД |
+| `CORPUS_PATH` | `./data/legal_corpus.json` | Путь к правовому корпусу для RAG |
 | `BACKEND_CORS_ORIGINS` | `http://localhost:5173,…` | Список CORS через запятую |
 | `JWT_SECRET_KEY` | `change-me…` | **Обязательно** сменить в проде |
-| `LLM_PROVIDER` | `yandex` | `yandex` \| `gigachat` \| `openai` |
-| `LLM_API_KEY` | `''` | Ключ провайдера (пусто → офлайн-режим) |
-
-> `backend_cors_origins` задаётся **строкой** (через запятую) — pydantic-settings
-> иначе пытается парсить её как JSON. Разбор в `cors_origins` (config.py).
+| `LLM_PROVIDER` | `online` | Только `online` — подключение к API |
+| `LLM_API_KEY` | `''` | **Обязательно**: ключ API от Routeway |
+| `LLM_BASE_URL` | `https://api.routeway.ai/v1` | Базовый URL API (оставьте без изменений) |
+| `LLM_MODEL` | `deepseek-v4-flash` | Модель для генерации (например, `deepseek-v4-flash`, `claude-opus-4-5`) |
+| `LLM_MAX_TOKENS` | `2048` | Максимальное количество токенов |
+| `RAG_ENABLED` / `RAG_TOP_K` | `true` / `5` | BM25-поиск по корпусу |
 
 ## Инициализация БД
 
 ```bash
-python -m scripts.seed --demo       # схема + демо-пользователь (demo@example.com / demo-password)
-python -m scripts.seed_demo_data    # дополнительные демо-шаблоны и документы
-python -m scripts.ingest_corpus     # проверка корпуса и ретривера
+npm run db:init     # схема SQLite (backend/data/app.db)
+npm run seed        # демо-пользователь (demo@example.com / demo-password)
 ```
 
-## Миграции (Alembic)
-
-```bash
-alembic upgrade head                # применить миграции
-alembic revision --autogenerate -m "add column"   # создать новую
-alembic downgrade -1                # откат на одну
-alembic current                    # текущая ревизия
-```
+Схема создаётся скриптом `db:init` (та же логика выполняется автоматически
+при первом запуске сервера). Отдельная система миграций в MVP не используется —
+при изменении схемы обновите `backend/src/db/init.ts`.
 
 ## Тесты
 
 ```bash
-python -m pytest tests -q           # быстрый прогон
-python -m pytest tests -v           # подробно
+npm test            # vitest run (быстрый прогон)
+npm run test:watch  # режим наблюдения
 ```
 
-Тесты используют SQLite in-memory и переопределяют `get_db`, поэтому
-PostgreSQL для их запуска не нужен.
+Тесты используют отдельный файл БД (`test.db`) и не требуют Docker.
+
+## Проверка типов и сборка
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm run build       # компиляция в dist/
+```
 
 ## Сервер
 
 ```bash
-uvicorn app.main:app --reload
-# OpenAPI: http://127.0.0.1:8000/docs
+npm run dev         # tsx watch (горячий перезапуск)
+# API: http://127.0.0.1:8000
 ```
 
 ## Проверка целостности
@@ -68,13 +71,11 @@ uvicorn app.main:app --reload
 После крупных изменений:
 
 ```bash
-python -X utf8 -m pytest tests -q
-python -X utf8 -m scripts.ingest_corpus
-alembic upgrade head
+npm run typecheck && npm test
 ```
 
 ## Docker
 
 ```bash
-docker compose up --build           # backend + frontend + postgres + qdrant
+docker compose up --build           # backend + frontend
 ```

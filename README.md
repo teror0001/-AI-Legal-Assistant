@@ -17,55 +17,60 @@
 ## Стек
 
 - **Frontend:** React 18 + TypeScript + MUI 5 (Vite).
-- **Backend:** FastAPI (Python 3.12) + SQLAlchemy 2 + Alembic.
-- **База данных:** PostgreSQL 16. **Векторная БД:** Qdrant.
-- **Аутентификация:** JWT (access/refresh) + bcrypt.
+- **Backend:** Express 4 (TypeScript) + встроенный `node:sqlite`.
+- **База данных:** SQLite (файловая БД в `backend/data/`).
+- **Поиск:** лексический BM25 по встроенному корпусу правовых норм (без внешних
+  векторных БД).
+- **Аутентификация:** JWT (access/refresh) + bcryptjs.
 - **Развёртывание:** Docker Compose.
 
 ## Быстрый старт
 
-### 1. Клонирование и настройка
+### 1. Клонирование и установка
 
 ```bash
 git clone <repo>
 cd -AI-Legal-Assistant
-cp .env.example .env   # отредактируйте токены LLM
+cp .env.example .env          # при необходимости отредактируйте токены LLM
+npm --prefix backend install
+npm --prefix frontend install
 ```
 
-### 2. Инфраструктура
+### 2. Запуск одной командой
 
 ```bash
-docker compose up -d
-```
-
-### 3. Миграции и демо-данные
-
-```bash
-docker compose exec backend alembic upgrade head
-docker compose exec backend python -m scripts.seed
-```
-
-### 4. Запуск API и фронтенда
-
-```bash
-# в отдельном окне
-docker compose up frontend
-
-# или локально (база и векторная БД уже запущены)
-cd backend
-source .venv/bin/activate
-uvicorn app.main:app --reload --port 8000
-
-cd ../frontend
 npm run dev
 ```
 
-> **Локальная разработка без PostgreSQL:** задайте
-> `DATABASE_URL_OVERRIDE=sqlite+aiosqlite:///./dev.db` в `backend/.env`,
-> затем `python -m app.init_db` (или `alembic upgrade head`) и
-> `python -m scripts.seed`.
+Поднимет **бэкенд** (http://127.0.0.1:8000) и **фронтенд**
+(http://localhost:5173) одновременно; Ctrl+C останавливает оба сервиса.
 
-### 5. Проверка
+Полезные команды из корня: `npm run dev:backend`, `npm run dev:frontend`,
+`npm run build`, `npm test`, `npm run typecheck`, `npm run db:init`,
+`npm run seed` (демо-пользователь demo@example.com / demo12345).
+
+> **Без npm-скриптов:** запускайте сервисы в двух терминалах —
+> `npm run dev` в `backend/` и в `frontend/`. Бэкенд использует встроенный
+> SQLite — `backend/data/app.db` создаётся автоматически при первом запуске.
+
+### Docker Compose
+
+Развёртывание готовой системы (бэкенд + фронтенд + том с SQLite) одной командой:
+
+```bash
+docker compose up --build
+```
+
+- Фронтенд (nginx, раздача SPA + проксирование API): http://localhost:8080
+- Бэкенд: http://localhost:8000
+- Данные (SQLite, загрузки, бэкапы) — в томе `ala-data` (`/data` в контейнере).
+
+Без ключа LLM приложение работает в отказоустойчивом режиме (ответы собираются
+из корпуса). Для подключения модели задайте `LLM_API_KEY` (и при необходимости
+`LLM_BASE_URL`, `LLM_MODEL`, `LLM_PROVIDER`) в `environment` сервиса backend в
+`docker-compose.yml`.
+
+### 3. Проверка
 
 - API: http://localhost:8000/docs (Swagger UI)
 - Фронтенд: http://localhost:5173
@@ -74,27 +79,29 @@ npm run dev
 
 ```
 frontend/            React + MUI (Vite)
-backend/             FastAPI: auth, users, search, docs, check, templates
-db/                  PostgreSQL (users, history, templates, uploads)
-vector/              Qdrant (правовые фрагменты, эмбеддинги)
-scripts/             seed (демо-данные); backend/scripts в коде
+backend/             Express (TypeScript): auth, users, search, docs, check, templates
+backend/data/        SQLite (app.db) и правовой корпус (legal_corpus.json)
+backend/scripts/     seed (демо-данные)
 ```
 
 ## Автотесты
 
 ```bash
 cd backend
-pytest -v --cov=app --cov-report=term-missing
+npm test          # vitest run
+npm run typecheck # проверка типов
 ```
 
 ## Структура
 
-- `docker-compose.yml` — инфраструктура (backend, postgres, qdrant, frontend).
-- `backend/` — вся логика серверной части.
+- `docker-compose.yml` — инфраструктура (backend, frontend, volumes).
+- `backend/` — TypeScript-сервер (Express, node:sqlite, встроенный корпус).
+- `backend/data/` — SQLite-БД и правовой корпус (legal_corpus.json).
+- `backend/uploads/` — загруженные контракты и экспортированные документы.
+- `backend/scripts/` — демо-данные (seed).
 - `frontend/` — клиентская часть.
-- `docs/` — архитектурные решения, спецификация.
-- `scripts/` — скрипты инициализации, экспорта данных.
-- `docker/` — Dockerfile'ы сервисов.
+- `frontend/nginx.conf` — раздача SPA и проксирование API в контейнере.
+- `docs/` — архитектурные решения, спецификация, план и ТЗ.
 
 ## Лицензия
 

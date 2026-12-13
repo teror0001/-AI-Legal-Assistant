@@ -2,14 +2,14 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { User } from '../services/types'
+import type { TariffPlan, User } from '../services/types'
 import { auth } from '../services/endpoints'
 
 interface AuthState {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
-  register: (email: string, password: string, fullName: string) => Promise<void>
+  register: (email: string, password: string, fullName: string, tariffPlan?: TariffPlan) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -47,11 +47,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setLoading(false)
         }
       },
-      async register(email, password, fullName) {
+      async register(email, password, fullName, tariffPlan) {
         setLoading(true)
         try {
-          await auth.registerAndLogin(email, password, fullName)
-          setUser(readStoredUser())
+          // Registration does not log in (email confirmation required, SRS FR-01).
+          await auth.register(email, password, fullName, tariffPlan)
         } finally {
           setLoading(false)
         }

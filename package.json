@@ -1,0 +1,19 @@
+{
+  "name": "ai-legal-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ИИ-ассистент для юриста — MVP (Express + React)",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend test",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "db:init": "npm --prefix backend run db:init",
+    "seed": "npm --prefix backend run seed"
+  },
+  "dependencies": {
+    "cline": "^3.0.71"
+  }
+}

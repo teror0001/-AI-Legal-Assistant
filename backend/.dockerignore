@@ -1,0 +1,10 @@
+node_modules
+dist
+tests
+backups
+uploads
+data
+*.db
+*.db-journal
+.env
+smoke.log

@@ -1,0 +1,41 @@
+# --- окружение и секреты ---
+.env
+.env.*
+!.env.example
+
+# --- зависимости Node ---
+node_modules/
+package-lock.json.bak
+
+# --- сборки ---
+frontend/dist/
+backend/dist/
+*.tsbuildinfo
+
+# --- данные приложения ---
+backend/data/
+backend/backups/
+backend/uploads/
+backend/dev.db
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# --- локальные модели ---
+models/
+
+# --- Python (оставки старого MVP) ---
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# --- временные файлы ---
+tmp/
+temp/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

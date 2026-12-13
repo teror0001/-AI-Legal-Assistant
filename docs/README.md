@@ -12,20 +12,17 @@
 
 ```bash
 cd backend
-python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+npm install
 
 # 1) схема БД + демо-пользователь
-python -m scripts.seed --demo
+npm run db:init
+npm run seed
 
-# 2) проверка правового корпуса и ретривера
-python -m scripts.ingest_corpus
+# 2) тесты
+npm test
 
-# 3) тесты
-python -m pytest tests -q
-
-# 4) запуск сервера
-uvicorn app.main:app --reload
+# 3) запуск сервера
+npm run dev
 ```
 
 Документация OpenAPI доступна по адресу `http://127.0.0.1:8000/docs` после запуска.
